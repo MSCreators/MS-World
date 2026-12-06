@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>MS Browser</title>
+<style>
+:root{--bg-color:#f5f6f7;--panel-bg:#ffffff;--text-color:#333333;--border-color:#d1d5db;--accent-color:#2563eb;--tab-bg:#e5e7eb;--tab-active-bg:#ffffff;--input-bg:#f3f4f6}
+[data-theme="dark"]{--bg-color:#1a1a1a;--panel-bg:#2d2d2d;--text-color:#ffffff;--border-color:#444444;--accent-color:#3b82f6;--tab-bg:#222222;--tab-active-bg:#2d2d2d;--input-bg:#3d3d3d}
+[data-theme="cyberpunk"]{--bg-color:#0d0e15;--panel-bg:#151823;--text-color:#00ffcc;--border-color:#ff007f;--accent-color:#ffaa00;--tab-bg:#1a1d2c;--tab-active-bg:#151823;--input-bg:#1f2335}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{background-color:var(--bg-color);color:var(--text-color);height:100vh;display:flex;flex-direction:column;overflow:hidden;transition:background-color 0.3s,color 0.3s}
+.tabs-bar{background-color:var(--tab-bg);display:flex;align-items:flex-end;padding:6px 8px 0 8px;border-bottom:1px solid var(--border-color);gap:4px;overflow-x:auto}
+.tabs-container{display:flex;gap:4px;max-width:calc(100% - 40px)}
+.tab{background-color:var(--tab-bg);color:var(--text-color);padding:8px 16px;border-radius:8px 8px 0 0;border:1px solid var(--border-color);border-bottom:none;cursor:pointer;display:flex;align-items:center;gap:8px;max-width:180px;min-width:100px;position:relative;user-select:none;font-size:13px;opacity:0.7;transition:background-color 0.2s,opacity 0.2s}
+.tab.active{background-color:var(--tab-active-bg);opacity:1;font-weight:500;z-index:2}
+.tab img{width:16px;height:16px;border-radius:2px;object-fit:contain}
+.tab-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-grow:1}
+.close-tab{background:none;border:none;color:var(--text-color);cursor:pointer;font-size:14px;font-weight:bold;opacity:0.5;padding:2px;border-radius:50%;display:flex;align-items:center;justify-content:center;width:16px;height:16px}
+.close-tab:hover{opacity:1;background-color:rgba(0,0,0,0.1)}
+[data-theme="dark"] .close-tab:hover,[data-theme="cyberpunk"] .close-tab:hover{background-color:rgba(255,255,255,0.1)}
+.add-tab-btn{background:none;border:none;color:var(--text-color);font-size:20px;cursor:pointer;padding:4px 12px;margin-bottom:4px;border-radius:4px;display:flex;align-items:center;justify-content:center}
+.add-tab-btn:hover{background-color:rgba(0,0,0,0.05)}
+.nav-bar{background-color:var(--panel-bg);padding:8px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border-color);position:relative}
+.nav-btn{background:none;border:none;color:var(--text-color);cursor:pointer;padding:6px;border-radius:6px;display:flex;align-items:center;justify-content:center;transition:background-color 0.2s,opacity 0.2s}
+.nav-btn:hover:not(:disabled){background-color:rgba(0,0,0,0.05)}
+[data-theme="dark"] .nav-btn:hover:not(:disabled),[data-theme="cyberpunk"] .nav-btn:hover:not(:disabled){background-color:rgba(255,255,255,0.05)}
+.nav-btn:disabled{opacity:0.3;cursor:default}
+.nav-btn svg{width:18px;height:18px;fill:currentColor}
+.address-container{flex-grow:1;display:flex;align-items:center;background-color:var(--input-bg);border:1px solid var(--border-color);border-radius:6px;padding:2px 8px;gap:6px}
+.address-bar{width:100%;background:none;border:none;color:var(--text-color);padding:6px;font-size:14px;outline:none}
+.star-btn{background:none;border:none;color:var(--text-color);cursor:pointer;display:flex;align-items:center;opacity:0.6}
+.star-btn.active{color:#eab308!important;opacity:1}
+.star-btn svg{width:18px;height:18px;fill:currentColor}
+.go-btn{background-color:var(--accent-color);color:#ffffff;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;transition:opacity 0.2s}
+.go-btn:hover{opacity:0.9}
+.menu-container{position:relative}
+.dropdown-menu{display:none;position:absolute;right:0;top:36px;background-color:var(--panel-bg);border:1px solid var(--border-color);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:100;min-width:160px;overflow:hidden}
+.dropdown-menu.show{display:block}
+.dropdown-item{display:flex;align-items:center;gap:10px;padding:10px 14px;width:100%;background:none;border:none;color:var(--text-color);text-align:left;cursor:pointer;font-size:14px}
+.dropdown-item:hover{background-color:rgba(0,0,0,0.05)}
+[data-theme="dark"] .dropdown-item:hover,[data-theme="cyberpunk"] .dropdown-item:hover{background-color:rgba(255,255,255,0.05)}
+.dropdown-item svg{width:16px;height:16px;fill:currentColor}
+.content-area{flex-grow:1;position:relative;background-color:var(--panel-bg)}
+.web-view{width:100%;height:100%;border:none;display:none;background-color:#ffffff}
+.web-view.active{display:block}
+.start-page{width:100%;height:100%;display:none;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;overflow-y:auto;background-color:var(--bg-color)}
+.start-page.active{display:flex}
+.start-logo{font-size:48px;font-weight:800;margin-bottom:24px;letter-spacing:-1px;background:linear-gradient(45deg,var(--accent-color),#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center}
+[data-theme="cyberpunk"] .start-logo{background:linear-gradient(45deg,#00ffcc,#ff007f);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 0 10px rgba(0,255,204,0.5)}
+.start-search-box{width:100%;max-width:600px;display:flex;background-color:var(--panel-bg);border:2px solid var(--border-color);border-radius:99px;padding:6px 6px 6px 20px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.05);margin-bottom:40px;transition:border-color 0.2s}
+.start-search-box:focus-within{border-color:var(--accent-color)}
+.start-search-input{flex-grow:1;background:none;border:none;outline:none;color:var(--text-color);font-size:16px;padding-right:12px}
+.start-search-btn{background-color:var(--accent-color);color:white;border:none;padding:10px 24px;border-radius:99px;cursor:pointer;font-weight:500;font-size:14px}
+.favorites-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,110px));gap:20px;max-width:640px;width:100%;justify-content:center}
+.favorite-tile{position:relative;background-color:var(--panel-bg);border:1px solid var(--border-color);border-radius:12px;width:110px;height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s,border-color 0.2s;text-align:center}
+.favorite-tile:hover{transform:translateY(-4px);box-shadow:0 4px 12px rgba(0,0,0,0.1);border-color:var(--accent-color)}
+.favorite-tile img{width:32px;height:32px;margin-bottom:10px;border-radius:6px;object-fit:contain}
+.favorite-tile span{font-size:12px;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-color)}
+.tile-delete-btn{position:absolute;top:4px;right:4px;background-color:rgba(0,0,0,0.1);color:var(--text-color);border:none;border-radius:50%;width:18px;height:18px;font-size:11px;display:none;align-items:center;justify-content:center;cursor:pointer}
+[data-theme="dark"] .tile-delete-btn,[data-theme="cyberpunk"] .tile-delete-btn{background-color:rgba(255,255,255,0.1)}
+.favorite-tile:hover .tile-delete-btn{display:flex}
+.tile-delete-btn:hover{background-color:#ef4444;color:white}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background-color:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center}
+.modal.show{display:flex}
+.modal-content{background-color:var(--panel-bg);border:1px solid var(--border-color);border-radius:12px;width:90%;max-width:500px;padding:24px;box-shadow:0 10px 25px rgba(0,0,0,0.25);max-height:80vh;display:flex;flex-direction:column}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;border-bottom:1px solid var(--border-color);padding-bottom:10px}
+.modal-title{font-size:18px;font-weight:600}
+.modal-close{background:none;border:none;color:var(--text-color);font-size:22px;cursor:pointer}
+.modal-body{overflow-y:auto;flex-grow:1}
+.setting-group{margin-bottom:16px}
+.setting-label{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+.setting-input{width:100%;padding:8px 12px;background-color:var(--input-bg);border:1px solid var(--border-color);color:var(--text-color);border-radius:6px;outline:none;font-size:14px}
+.theme-options{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.theme-btn{padding:10px;border:1px solid var(--border-color);background-color:var(--input-bg);color:var(--text-color);border-radius:6px;cursor:pointer;font-size:14px;transition:all 0.2s}
+.theme-btn.active{border-color:var(--accent-color);background-color:var(--accent-color);color:white}
+.color-editor{display:none;border:1px solid var(--border-color);padding:12px;border-radius:6px;background-color:var(--bg-color);margin-top:10px}
+.color-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.color-row:last-child{margin-bottom:0}
+.color-row span{font-size:13px}
+.color-row input[type="color"]{border:none;width:40px;height:24px;cursor:pointer;background:none}
+.history-list{display:flex;flex-direction:column;gap:8px}
+.history-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background-color:var(--input-bg);border-radius:6px;font-size:13px;gap:12px}
+.history-info{display:flex;flex-direction:column;overflow:hidden;flex-grow:1;cursor:pointer}
+.history-info:hover .history-url{text-decoration:underline}
+.history-title{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-url{font-size:11px;opacity:0.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-time{font-size:11px;opacity:0.5;white-space:nowrap;text-align:right}
+.clear-history-btn{background-color:#ef4444;color:white;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;width:100%;font-weight:500;margin-bottom:12px}
+</style>
+</head>
+<body data-theme="light">
+<div class="tabs-bar">
+<div class="tabs-container" id="tabsContainer"></div>
+<button class="add-tab-btn" onclick="createNewTab()">+</button>
+</div>
+<div class="nav-bar">
+<button class="nav-btn" id="backBtn" onclick="navigateActiveTab('back')" title="Назад">
+<svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+</button>
+<button class="nav-btn" id="forwardBtn" onclick="navigateActiveTab('forward')" title="Вперед">
+<svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
+</button>
+<button class="nav-btn" onclick="navigateActiveTab('refresh')" title="Обновить">
+<svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+</button>
+<div class="address-container">
+<input type="text" class="address-bar" id="addressBar" placeholder="Введите URL или поисковый запрос..." onkeydown="if(event.key==='Enter') handleAddressSubmit()">
+<button class="star-btn" id="starBtn" onclick="toggleFavorite()" title="Добавить в избранное">
+<svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+</button>
+</div>
+<button class="go-btn" onclick="handleAddressSubmit()">Перейти</button>
+<div class="menu-container">
+<button class="nav-btn" onclick="toggleMenu()" title="Меню">
+<svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+</button>
+<div class="dropdown-menu" id="dropdownMenu">
+<button class="dropdown-item" onclick="openModal('settingsModal')">
+<svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+Настройки
+</button>
+<button class="dropdown-item" onclick="openModal('historyModal')">
+<svg viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
+История
+</button>
+</div>
+</div>
+</div>
+<div class="content-area" id="contentArea"></div>
+<div class="modal" id="settingsModal">
+<div class="modal-content">
+<div class="modal-header">
+<div class="modal-title">Настройки</div>
+<button class="modal-close" onclick="closeModal('settingsModal')">&times;</button>
+</div>
+<div class="modal-body">
+<div class="setting-group">
+<label class="setting-label">Стартовая страница (URL)</label>
+<input type="text" class="setting-input" id="startPageInput" placeholder="about:blank">
+</div>
+<div class="setting-group">
+<label class="setting-label">Тема оформления</label>
+<div class="theme-options">
+<button class="theme-btn" id="theme-light" onclick="setTheme('light')">Светлая</button>
+<button class="theme-btn" id="theme-dark" onclick="setTheme('dark')">Тёмная</button>
+<button class="theme-btn" id="theme-cyberpunk" onclick="setTheme('cyberpunk')">Киберпанк</button>
+<button class="theme-btn" id="theme-custom" onclick="setTheme('custom')">Своя тема</button>
+</div>
+<div class="color-editor" id="customColorEditor">
+<div class="color-row"><span>Цвет фона панелей</span><input type="color" id="col-panel" onchange="updateCustomColors()"></div>
+<div class="color-row"><span>Цвет общего фона</span><input type="color" id="col-bg" onchange="updateCustomColors()"></div>
+<div class="color-row"><span>Цвет текста</span><input type="color" id="col-text" onchange="updateCustomColors()"></div>
+<div class="color-row"><span>Цвет полей ввода</span><input type="color" id="col-input" onchange="updateCustomColors()"></div>
+<div class="color-row"><span>Цвет акцентов / кнопок</span><input type="color" id="col-accent" onchange="updateCustomColors()"></div>
+<div class="color-row"><span>Цвет рамок / границ</span><input type="color" id="col-border" onchange="updateCustomColors()"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="modal" id="historyModal">
+<div class="modal-content">
+<div class="modal-header">
+<div class="modal-title">История посещений</div>
+<button class="modal-close" onclick="closeModal('historyModal')">&times;</button>
+</div>
+<div class="modal-body">
+<button class="clear-history-btn" onclick="clearHistory()">Очистить историю за неделю</button>
+<div class="history-list" id="historyListContainer"></div>
+</div>
+</div>
+</div>
+<script>
+const FALLBACK_ICON='data:image/svg+xml;utf8,<svg xmlns="http://'+'www.w3.org'+'/2000/svg" viewBox="0 0 24 24" fill="%23888"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>';
+let state={tabs:[],activeTabId:null,favorites:[],history:[],settings:{startPage:'about:blank',theme:'light',customColors:{panel:'#ffffff',bg:'#f5f6f7',text:'#333333',input:'#f3f4f6',accent:'#2563eb',border:'#d1d5db'}}};
+function loadState(){
+const saved=localStorage.getItem('ms_browser_save');
+if(saved){
+try{
+const parsed=JSON.parse(saved);
+if(parsed.settings)state.settings=parsed.settings;
+if(parsed.favorites)state.favorites=parsed.favorites;
+if(parsed.history)state.history=parsed.history;
+const oneWeekAgo=Date.now()-7*24*60*60*1000;
+state.history=state.history.filter(item=>item.timestamp>oneWeekAgo);
+if(parsed.tabs&&parsed.tabs.length>0){
+state.tabs=parsed.tabs.map(t=>({...t,history:t.history||[t.url],historyIndex:typeof t.historyIndex==='number'?t.historyIndex:0}));
+state.activeTabId=parsed.activeTabId;
+}
+}catch(e){}
+}
+if(state.tabs.length===0){
+const id='tab_'+Date.now();
+state.tabs.push({id:id,title:'Новая вкладка',url:'about:blank',history:['about:blank'],historyIndex:0});
+state.activeTabId=id;
+}
+document.getElementById('startPageInput').value=state.settings.startPage;
+setTheme(state.settings.theme,false);
+initCustomColorPickers();
+renderTabs();
+renderActiveTabContent();
+}
+function saveState(){localStorage.setItem('ms_browser_save',JSON.stringify({tabs:state.tabs,activeTabId:state.activeTabId,favorites:state.favorites,history:state.history,settings:state.settings}))}
+setInterval(saveState,2000);
+function setTheme(themeName,save=true){
+state.settings.theme=themeName;
+document.body.setAttribute('data-theme',themeName);
+if(themeName!=='custom'){
+const styleTag=document.getElementById('custom-theme-styles');
+if(styleTag)styleTag.remove();
+document.getElementById('customColorEditor').style.display='none';
+}else{
+document.getElementById('customColorEditor').style.display='block';
+applyCustomColors();
+}
+document.querySelectorAll('.theme-btn').forEach(btn=>btn.classList.remove('active'));
+const activeBtn=document.getElementById('theme-'+themeName);
+if(activeBtn)activeBtn.classList.add('active');
+if(save)saveState();
+}
+function initCustomColorPickers(){
+const cc=state.settings.customColors;
+document.getElementById('col-panel').value=cc.panel;
+document.getElementById('col-bg').value=cc.bg;
+document.getElementById('col-text').value=cc.text;
+document.getElementById('col-input').value=cc.input;
+document.getElementById('col-accent').value=cc.accent;
+document.getElementById('col-border').value=cc.border;
+}
+function updateCustomColors(){
+state.settings.customColors={panel:document.getElementById('col-panel').value,bg:document.getElementById('col-bg').value,text:document.getElementById('col-text').value,input:document.getElementById('col-input').value,accent:document.getElementById('col-accent').value,border:document.getElementById('col-border').value};
+applyCustomColors();
+saveState();
+}
+function applyCustomColors(){
+let styleTag=document.getElementById('custom-theme-styles');
+if(!styleTag){
+styleTag=document.createElement('style');
+styleTag.id='custom-theme-styles';
+document.head.appendChild(styleTag);
+}
+const cc=state.settings.customColors;
+styleTag.innerHTML=`[data-theme="custom"]{--panel-bg:${cc.panel};--bg-color:${cc.bg};--text-color:${cc.text};--input-bg:${cc.input};--accent-color:${cc.accent};--border-color:${cc.border};--tab-bg:${cc.bg};--tab-active-bg:${cc.panel}}`;
+}
+function renderTabs(){
+const container=document.getElementById('tabsContainer');
+container.innerHTML='';
+state.tabs.forEach(tab=>{
+const isTabActive=tab.id===state.activeTabId;
+const tabEl=document.createElement('div');
+tabEl.className=`tab ${isTabActive?'active':''}`;
+tabEl.onclick=()=>switchTab(tab.id);
+const img=document.createElement('img');
+img.src=getFaviconUrl(tab.url);
+img.onerror=()=>{img.src=FALLBACK_ICON};
+const titleEl=document.createElement('div');
+titleEl.className='tab-title';
+titleEl.innerText=tab.url==='about:blank'?'MS Browser':tab.title;
+tabEl.appendChild(img);
+tabEl.appendChild(titleEl);
+if(state.tabs.length>1){
+const closeBtn=document.createElement('button');
+closeBtn.className='close-tab';
+closeBtn.innerHTML='&times;';
+closeBtn.onclick=(e)=>{e.stopPropagation();closeTab(tab.id)};
+tabEl.appendChild(closeBtn);
+}
+container.appendChild(tabEl);
+});
+}
+function renderActiveTabContent(){
+const area=document.getElementById('contentArea');
+const activeTab=state.tabs.find(t=>t.id===state.activeTabId);
+if(!activeTab)return;
+const addressBar=document.getElementById('addressBar');
+addressBar.value=activeTab.url==='about:blank'?'':activeTab.url;
+document.getElementById('backBtn').disabled=activeTab.historyIndex<=0;
+document.getElementById('forwardBtn').disabled=activeTab.historyIndex>=activeTab.history.length-1;
+const isFav=state.favorites.some(f=>f.url===activeTab.url&&activeTab.url!=='about:blank');
+document.getElementById('starBtn').className=`star-btn ${isFav?'active':''}`;
+Array.from(area.children).forEach(child=>child.classList.remove('active'));
+if(activeTab.url==='about:blank'){
+let startPageEl=document.getElementById('start_'+activeTab.id);
+if(!startPageEl){
+startPageEl=document.createElement('div');
+startPageEl.id='start_'+activeTab.id;
+startPageEl.className='start-page';
+area.appendChild(startPageEl);
+}
+startPageEl.classList.add('active');
+renderStartPageContent(startPageEl,activeTab.id);
+}else{
+let iframe=document.getElementById('iframe_'+activeTab.id);
+if(!iframe){
+iframe=document.createElement('iframe');
+iframe.id='iframe_'+activeTab.id;
+iframe.className='web-view';
+iframe.src=activeTab.url;
+iframe.onload=()=>{try{if(iframe.contentDocument&&iframe.contentDocument.title){activeTab.title=iframe.contentDocument.title;renderTabs()}}catch(e){}};
+area.appendChild(iframe);
+}
+iframe.classList.add('active');
+if(iframe.src!==activeTab.url)iframe.src=activeTab.url;
+}
+}
+function renderStartPageContent(container,tabId){
+container.innerHTML=`<div class="start-logo">MS Browser</div><div class="start-search-box"><input type="text" class="start-search-input" id="search_in_${tabId}" placeholder="Поиск по Адресу сайта..." onkeydown="if(event.key==='Enter') handleStartSearch('${tabId}')"><button class="start-search-btn" onclick="handleStartSearch('${tabId}')">Найти</button></div><div class="favorites-grid" id="fav_grid_${tabId}"></div>`;
+const grid=document.getElementById(`fav_grid_${tabId}`);
+if(state.favorites.length===0){
+grid.style.display='none';
+}else{
+grid.style.display='grid';
+state.favorites.forEach(fav=>{
+const tile=document.createElement('div');
+tile.className='favorite-tile';
+tile.onclick=()=>{
+const newId='tab_'+Date.now();
+state.tabs.push({id:newId,title:fav.title,url:fav.url,history:[fav.url],historyIndex:0});
+state.activeTabId=newId;
+addToHistory(fav.title,fav.url);
+renderTabs();
+renderActiveTabContent();
+saveState();
+};
+const img=document.createElement('img');
+img.src=getFaviconUrl(fav.url);
+img.onerror=()=>{img.src=FALLBACK_ICON};
+const span=document.createElement('span');
+span.innerText=fav.title;
+const delBtn=document.createElement('button');
+delBtn.className='tile-delete-btn';
+delBtn.innerHTML='&times;';
+delBtn.title='Удалить из избранного';
+delBtn.onclick=(e)=>{e.stopPropagation();removeFavoriteByUrl(fav.url)};
+tile.appendChild(img);
+tile.appendChild(span);
+tile.appendChild(delBtn);
+grid.appendChild(tile);
+});
+}
+}
+function getFaviconUrl(url){
+if(!url||url==='about:blank')return FALLBACK_ICON;
+try{
+const domain=new URL(url).hostname;
+return'https://'+'favicon.'+'yandex.net/favicon/'+domain+'?size=32';
+}catch(e){
+return FALLBACK_ICON;
+}
+}
+function handleStartSearch(tabId){
+const input=document.getElementById(`search_in_${tabId}`);
+if(!input)return;
+const targetUrl=formatUrlOrSearch(input.value);
+if(targetUrl)navigateToUrl(targetUrl);
+}
+function createNewTab(){
+const id='tab_'+Date.now();
+const startUrl=state.settings.startPage||'about:blank';
+state.tabs.push({id:id,title:'Новая вкладка',url:startUrl,history:[startUrl],historyIndex:0});
+state.activeTabId=id;
+renderTabs();
+renderActiveTabContent();
+saveState();
+}
+function switchTab(id){
+state.activeTabId=id;
+renderTabs();
+renderActiveTabContent();
+saveState();
+}
+function closeTab(id){
+const index=state.tabs.findIndex(t=>t.id===id);
+if(index===-1)return;
+const iframe=document.getElementById('iframe_'+id);
+if(iframe)iframe.remove();
+const startPage=document.getElementById('start_'+id);
+if(startPage)startPage.remove();
+state.tabs.splice(index,1);
+if(state.activeTabId===id){
+const nextActiveIndex=index===0?0:index-1;
+state.activeTabId=state.tabs[nextActiveIndex].id;
+}
+renderTabs();
+renderActiveTabContent();
+saveState();
+}
+function handleAddressSubmit(){
+const bar=document.getElementById('addressBar');
+const targetUrl=formatUrlOrSearch(bar.value);
+if(targetUrl)navigateToUrl(targetUrl);
+}
+function formatUrlOrSearch(input){
+const query=input.trim();
+if(!query)return null;
+const urlPattern=/^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?($|\?)/i;
+if(urlPattern.test(query)||query.startsWith('localhost')||query.includes('127.0.0.1')){
+if(!/^https?:\/\//i.test(query))return'https://' + query;
+return query;
+}else{
+return'https://'+'yandex.ru'+'/search/?text='+encodeURIComponent(query);
+}
+}
+function navigateToUrl(url,saveToTabHistory=true){
+const activeTab=state.tabs.find(t=>t.id===state.activeTabId);
+if(!activeTab)return;
+if(saveToTabHistory){
+activeTab.history=activeTab.history.slice(0,activeTab.historyIndex+1);
+activeTab.history.push(url);
+activeTab.historyIndex=activeTab.history.length-1;
+}
+activeTab.url=url;
+try{
+activeTab.title=url==='about:blank'?'Новая вкладка':new URL(url).hostname;
+}catch(e){
+activeTab.title=url;
+}
+addToHistory(activeTab.title,url);
+renderTabs();
+renderActiveTabContent();
+saveState();
+}
+function navigateActiveTab(action){
+const activeTab=state.tabs.find(t=>t.id===state.activeTabId);
+if(!activeTab)return;
+if(action==='back'&&activeTab.historyIndex>0){
+activeTab.historyIndex--;
+navigateToUrl(activeTab.history[activeTab.historyIndex],false);
+}else if(action==='forward'&&activeTab.historyIndex<activeTab.history.length-1){
+activeTab.historyIndex++;
+navigateToUrl(activeTab.history[activeTab.historyIndex],false);
+}else if(action==='refresh'){
+const iframe=document.getElementById('iframe_'+activeTab.id);
+if(iframe)iframe.src=activeTab.url;
+}
+}
+function toggleFavorite(){
+const activeTab=state.tabs.find(t=>t.id===state.activeTabId);
+if(!activeTab||activeTab.url==='about:blank')return;
+const index=state.favorites.findIndex(f=>f.url===activeTab.url);
+if(index>-1){
+state.favorites.splice(index,1);
+}else{
+state.favorites.push({title:activeTab.title,url:activeTab.url});
+}
+const isFav=state.favorites.some(f=>f.url===activeTab.url);
+document.getElementById('starBtn').className=`star-btn ${isFav?'active':''}`;
+state.tabs.forEach(tab=>{
+const startEl=document.getElementById('start_'+tab.id);
+if(startEl)renderStartPageContent(startEl,tab.id);
+});
+saveState();
+}
+function removeFavoriteByUrl(url){
+state.favorites=state.favorites.filter(f=>f.url!==url);
+const activeTab=state.tabs.find(t=>t.id===state.activeTabId);
+if(activeTab){
+const isFav=state.favorites.some(f=>f.url===activeTab.url);
+document.getElementById('starBtn').className=`star-btn ${isFav?'active':''}`;
+}
+state.tabs.forEach(tab=>{
+const startEl=document.getElementById('start_'+tab.id);
+if(startEl)renderStartPageContent(startEl,tab.id);
+});
+saveState();
+}
+function toggleMenu(){document.getElementById('dropdownMenu').classList.toggle('show')}
+window.addEventListener('click',function(e){if(!e.target.closest('.menu-container'))document.getElementById('dropdownMenu').classList.remove('show')});
+function openModal(id){
+document.getElementById(id).classList.add('show');
+if(id==='historyModal')renderHistory();
+}
+function closeModal(id){
+document.getElementById(id).classList.remove('show');
+if(id==='settingsModal'){
+state.settings.startPage=document.getElementById('startPageInput').value||'about:blank';
+saveState();
+}
+}
+function addToHistory(title,url){
+if(url==='about:blank'||url.startsWith('data:'))return;
+state.history.unshift({title:title,url:url,timestamp:Date.now()});
+if(state.history.length>500)state.history.pop();
+}
+function renderHistory(){
+const container=document.getElementById('historyListContainer');
+container.innerHTML='';
+if(state.history.length===0){
+container.innerHTML='<div style="text-align:center;opacity:0.5;padding:20px">История пуста</div>';
+return;
+}
+state.history.forEach(item=>{
+const div=document.createElement('div');
+div.className='history-item';
+const info=document.createElement('div');
+info.className='history-info';
+info.onclick=()=>{navigateToUrl(item.url);closeModal('historyModal')};
+const title=document.createElement('div');
+title.className='history-title';
+title.innerText=item.title;
+const url=document.createElement('div');
+url.className='history-url';
+url.innerText=item.url;
+info.appendChild(title);
+info.appendChild(url);
+const time=document.createElement('div');
+time.className='history-time';
+const dateObj=new Date(item.timestamp);
+time.innerText=dateObj.toLocaleDateString()+'\n'+dateObj.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+div.appendChild(info);
+div.appendChild(time);
+container.appendChild(div);
+});
+}
+function clearHistory(){
+state.history=[];
+renderHistory();
+saveState();
+}
+window.onload=loadState;
+</script>
+</body>
+</html>

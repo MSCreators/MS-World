@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>MS World</title>
+<style>
+a[href*="netlify.com"] {
+  display: none !important;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;user-select:none}
+body{height:100vh;width:100vw;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(circle at 70% 40%,#1c64b0 0%,#0a2547 65%,#051326 100%) center/cover no-repeat}
+.desktop{flex:1;position:relative;overflow:hidden}
+.desk-icon{position:absolute;width:82px;height:90px;padding:6px 4px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;font-size:12px;text-align:center;cursor:default;text-shadow:0 1px 3px rgba(0,0,0,.85);border:1px solid transparent;transition:left .12s ease,top .12s ease}
+.desk-icon:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.15)}
+.desk-icon.selected{background:rgba(96,205,255,.22);border-color:rgba(96,205,255,.5)}
+.desk-icon.dragging{transition:none;opacity:.85;z-index:80}
+.desk-icon-img{font-size:30px;line-height:1;pointer-events:none}
+.desk-icon span{pointer-events:none;word-break:break-word;line-height:1.2}
+.desk-icon.large{width:172px;height:188px;gap:12px;font-size:15px}
+.desk-icon.large .desk-icon-img{font-size:64px}
+.grid-ghost{position:absolute;width:82px;height:90px;border:1px dashed rgba(96,205,255,.6);background:rgba(96,205,255,.1);border-radius:6px;pointer-events:none;display:none;z-index:5}
+.ctx-menu{position:fixed;width:210px;background:rgba(28,36,48,.96);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:4px;color:#fff;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none;flex-direction:column;z-index:900}
+.ctx-menu.open{display:flex}
+.ctx-item{padding:7px 10px;border-radius:5px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;position:relative}
+.ctx-item:hover{background:rgba(255,255,255,.1)}
+.ctx-sub{position:absolute;left:100%;top:-4px;width:200px;background:rgba(28,36,48,.98);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:4px;display:none;flex-direction:column;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.ctx-item:hover .ctx-sub{display:flex}
+.app-window{position:fixed;top:50px;left:110px;width:780px;height:520px;min-width:300px;min-height:200px;background:#1c2532;border:1px solid rgba(255,255,255,.15);border-radius:10px;box-shadow:0 16px 48px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;z-index:150}
+.app-window.maximized{top:0!important;left:0!important;width:100vw!important;height:calc(100vh - 44px)!important;border-radius:0}
+.win-header{height:34px;background:rgba(15,20,28,.95);border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between;padding-left:12px;color:#e6edf3;font-size:12px;cursor:move;flex-shrink:0}
+.win-controls{display:flex;height:100%}
+.win-btn{width:42px;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:#b0bac5}
+.win-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+.win-btn.close:hover{background:#e81123;color:#fff}
+.win-body{flex:1;display:flex;flex-direction:column;overflow:hidden;background:#141b24;position:relative}
+.resizer{position:absolute;z-index:20}
+.resizer.r{top:0;right:0;width:5px;height:100%;cursor:ew-resize}
+.resizer.b{bottom:0;left:0;width:100%;height:5px;cursor:ns-resize}
+.resizer.l{top:0;left:0;width:5px;height:100%;cursor:ew-resize}
+.resizer.t{top:0;left:0;width:100%;height:5px;cursor:ns-resize}
+.resizer.br{bottom:0;right:0;width:12px;height:12px;cursor:nwse-resize}
+.resizer.bl{bottom:0;left:0;width:12px;height:12px;cursor:nesw-resize}
+.resizer.tr{top:0;right:0;width:12px;height:12px;cursor:nesw-resize}
+.resizer.tl{top:0;left:0;width:12px;height:12px;cursor:nwse-resize}
+.taskbar{height:44px;width:100%;background:rgba(20,26,35,.88);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between;padding:0 8px;z-index:100;transition:background .2s}
+.taskbar-left,.taskbar-right{display:flex;align-items:center;gap:4px}
+.start-btn{width:38px;height:38px;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.start-btn:hover,.start-btn.active{background:rgba(255,255,255,.08)}
+.start-btn svg{width:18px;height:18px;fill:#4cc2ff}
+.tb-app-btn{height:38px;padding:0 10px;border-radius:6px;display:flex;align-items:center;gap:6px;color:#fff;font-size:12px;cursor:pointer;background:rgba(255,255,255,.06);border-bottom:2px solid #60cdff}
+.tb-app-btn:hover{background:rgba(255,255,255,.12)}
+.weather-btn{height:36px;padding:0 10px;border-radius:6px;display:flex;align-items:center;gap:8px;color:#fff;cursor:pointer}
+.weather-btn:hover,.weather-btn.active{background:rgba(255,255,255,.08)}
+.weather-icon{font-size:18px;line-height:1}
+.weather-info{display:flex;flex-direction:column;line-height:1.15}
+.weather-temp{font-size:12px;font-weight:600}
+.weather-desc{font-size:11px;color:#b0bac5}
+.tray-btn{height:36px;padding:0 10px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer}
+.tray-btn:hover,.tray-btn.active{background:rgba(255,255,255,.08)}
+.tray-clock{flex-direction:column;align-items:flex-end;font-size:12px;line-height:1.25}
+body.tb-light .taskbar{background:rgba(243,244,246,.92);border-top:1px solid rgba(0,0,0,.1)}
+body.tb-light .tb-app-btn,body.tb-light .weather-btn,body.tb-light .tray-btn{color:#1f2937}
+body.tb-light .weather-desc{color:#4b5563}
+body.tb-light .tb-app-btn{background:rgba(0,0,0,.05)}
+body.tb-light .start-btn:hover,body.tb-light .start-btn.active,body.tb-light .tb-app-btn:hover,body.tb-light .weather-btn:hover,body.tb-light .weather-btn.active,body.tb-light .tray-btn:hover,body.tb-light .tray-btn.active{background:rgba(0,0,0,.08)}
+body.tb-light .start-btn svg{fill:#0284c7}
+.start-menu{position:fixed;bottom:54px;left:12px;width:320px;height:380px;background:rgba(25,32,42,.95);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#fff;display:none;flex-direction:column;justify-content:space-between;box-shadow:0 10px 35px rgba(0,0,0,.5);overflow:hidden;z-index:200}
+.start-menu.open{display:flex}
+.sm-body{padding:18px;flex:1;display:flex;flex-direction:column;gap:10px}
+.sm-pins{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+.sm-pin{padding:8px 4px;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#e6edf3;cursor:pointer;text-align:center}
+.sm-pin:hover{background:rgba(255,255,255,.08)}
+.sm-footer{height:54px;padding:0 16px;background:rgba(15,20,28,.7);border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between}
+.sm-user-btn{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px;color:#e6edf3}
+.sm-user-btn:hover{background:rgba(255,255,255,.08)}
+.sm-avatar{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:14px}
+.sm-power-btn{width:34px;height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#e6edf3}
+.sm-power-btn:hover{background:rgba(255,80,80,.2);color:#ff6b6b}
+.power-menu{position:fixed;bottom:112px;left:210px;width:125px;background:rgba(30,38,50,.98);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:4px;display:none;flex-direction:column;box-shadow:0 8px 24px rgba(0,0,0,.6);z-index:250}
+.power-menu.open{display:flex}
+.pm-item{padding:8px 12px;border-radius:5px;font-size:13px;color:#fff;cursor:pointer;display:flex;align-items:center;gap:8px}
+.pm-item:hover{background:rgba(255,255,255,.1)}
+.settings-wrap{display:flex;height:100%;color:#e6edf3;background:#141b24}
+.set-sidebar{width:200px;background:#10161e;border-right:1px solid rgba(255,255,255,.08);padding:16px;display:flex;flex-direction:column;gap:14px}
+.set-profile{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;background:rgba(255,255,255,.04);cursor:pointer}
+.set-profile:hover{background:rgba(255,255,255,.08)}
+.set-avatar{width:38px;height:38px;border-radius:50%;background:#60cdff;color:#0b192c;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0}
+.set-nav-item{padding:8px 12px;border-radius:6px;font-size:13px;background:rgba(96,205,255,.15);color:#60cdff;font-weight:600}
+.set-main{flex:1;padding:24px;overflow-y:auto;display:flex;flex-direction:column;gap:20px}
+.set-card{background:#1c2532;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.set-row{display:flex;gap:8px;align-items:center}
+.set-input{flex:1;padding:8px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.15);background:#10161e;color:#fff;font-size:13px;outline:none;user-select:text}
+.set-btn{padding:8px 14px;border-radius:6px;border:none;background:#60cdff;color:#0b192c;font-weight:600;font-size:13px;cursor:pointer}
+.set-btn:hover{background:#7ad6ff}
+.set-btn.sec{background:rgba(255,255,255,.08);color:#fff}
+.set-btn.sec.active{background:#60cdff;color:#0b192c}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:500}
+.modal-overlay.open{display:flex}
+.modal-box{width:320px;background:#1c2532;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:20px;color:#fff;box-shadow:0 15px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600}
+.modal-close{cursor:pointer;color:#9aa5b1;font-size:16px;padding:2px 6px;border-radius:4px}
+.modal-close:hover{background:rgba(255,255,255,.1);color:#fff}
+.modal-input{width:100%;padding:9px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.15);background:rgba(12,17,24,.8);color:#fff;font-size:13px;outline:none;user-select:text}
+.modal-input:focus{border-color:#60cdff}
+.modal-btn{width:100%;padding:9px;border-radius:6px;border:none;background:#60cdff;color:#0b192c;font-weight:600;font-size:13px;cursor:pointer}
+.modal-btn:hover{background:#7ad6ff}
+.modal-btn.danger{background:rgba(255,85,85,.2);color:#ff7b7b;border:1px solid rgba(255,85,85,.3)}
+.modal-btn.danger:hover{background:rgba(255,85,85,.3)}
+.modal-err{font-size:12px;color:#ff7b7b;min-height:16px}
+.blackout{position:fixed;inset:0;background:#000;z-index:9999;display:none;outline:none}
+.blackout.active{display:block}
+.blackout-hint{position:fixed;bottom:14px;right:18px;color:rgba(255,255,255,.45);font-size:12px;letter-spacing:.3px}
+.weather-flyout{position:fixed;bottom:54px;left:12px;width:280px;background:rgba(25,34,46,.95);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#fff;padding:16px;box-shadow:0 10px 35px rgba(0,0,0,.5);display:none;flex-direction:column;gap:12px;z-index:200}
+.weather-flyout.open{display:flex}
+.wf-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#b0bac5}
+.wf-main{display:flex;align-items:center;gap:14px}
+.wf-big-icon{font-size:38px}
+.wf-big-temp{font-size:32px;font-weight:600}
+.wf-details{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:#d0d7de}
+.flyout{position:fixed;bottom:54px;right:12px;width:336px;background:rgba(25,34,46,.95);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#fff;box-shadow:0 10px 35px rgba(0,0,0,.5);overflow:hidden;display:none;flex-direction:column;z-index:200}
+.flyout.open{display:flex}
+.cal-top-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:rgba(18,25,35,.45);border-bottom:1px solid rgba(255,255,255,.07)}
+.cal-today-label{font-size:14px;color:#f3f3f3;cursor:pointer}
+.cal-collapse-btn{width:26px;height:26px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:5px;color:#d0d7de;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.flyout.collapsed .cal-collapse-btn span{transform:rotate(180deg);display:inline-block}
+.cal-body{padding:14px 16px 16px}
+.flyout.collapsed .cal-body{display:none}
+.cal-month-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding:0 4px}
+.cal-month-title{font-size:14px;font-weight:600}
+.cal-nav-arrows{display:flex;gap:14px}
+.cal-arrow-btn{background:none;border:none;color:#b0bac5;cursor:pointer;width:24px;height:24px;border-radius:4px;font-size:11px}
+.cal-arrow-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+.cal-weekdays,.cal-days-grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.cal-weekdays{font-size:12px;font-weight:600;color:#e6edf3;margin-bottom:8px}
+.cal-days-grid{row-gap:4px;place-items:center}
+.cal-day{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;border:1px solid transparent}
+.cal-day:hover:not(.today){background:rgba(255,255,255,.08)}
+.cal-day.other-month{color:#6e7b8b}
+.cal-day.selected:not(.today){border-color:#60cdff;color:#60cdff}
+.cal-day.today{background:#60cdff;color:#0b192c;font-weight:600}
+.cal-footer{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(18,25,35,.55);border-top:1px solid rgba(255,255,255,.07)}
+.focus-controls{display:flex;align-items:center;gap:10px}
+.focus-step-btn{width:28px;height:28px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:5px;color:#d0d7de;font-size:15px;cursor:pointer}
+.focus-duration{font-size:13px;color:#e6edf3;min-width:54px;text-align:center}
+.focus-start-btn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:5px;color:#f3f3f3;padding:6px 14px;font-size:13px;cursor:pointer}
+.focus-start-btn.active{background:#60cdff;color:#0b192c;font-weight:600}
+.vol-flyout{padding:18px 16px;flex-direction:row;align-items:center;gap:14px}
+.vol-icon-btn{width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;flex-shrink:0}
+.vol-icon-btn:hover{background:rgba(255,255,255,.08)}
+.vol-slider{flex:1;-webkit-appearance:none;height:4px;border-radius:2px;background:linear-gradient(to right,#60cdff 35%,#7c8691 35%);outline:none;cursor:pointer}
+.vol-slider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#60cdff;border:4px solid #353f4b;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="desktop" id="desktop"><div class="grid-ghost" id="gridGhost"></div></div>
+<div class="ctx-menu" id="ctxMenu">
+<div class="ctx-item"><span>⊞ Вид</span><span>›</span>
+<div class="ctx-sub">
+<div class="ctx-item" id="viewLargeBtn"><span>Крупные значки</span><span id="chkLarge"></span></div>
+<div class="ctx-item" id="viewSmallBtn"><span>Мелкие значки</span><span id="chkSmall">✓</span></div>
+</div>
+</div>
+</div>
+<div class="blackout" id="blackout"><div class="blackout-hint">Включить на Blade</div></div>
+<div class="modal-overlay" id="profileModal">
+<div class="modal-box">
+<div class="modal-head"><span id="modalTitle">Профиль</span><span class="modal-close" id="modalClose">✕</span></div>
+<div id="authForm" style="display:flex;flex-direction:column;gap:10px">
+<input type="text" class="modal-input" id="regName" placeholder="Имя (минимум 6 символов)">
+<input type="password" class="modal-input" id="regPass" placeholder="Пароль (минимум 8 символов)">
+<div class="modal-err" id="modalErr"></div>
+<button class="modal-btn" id="authSubmitBtn">Создать / Войти</button>
+</div>
+<div id="accountView" style="display:none;flex-direction:column;gap:12px">
+<div style="font-size:13px;color:#b0bac5">Вы вошли как: <strong id="loggedUserName" style="color:#fff"></strong></div>
+<button class="modal-btn danger" id="logoutBtn">Выйти из аккаунта</button>
+</div>
+</div>
+</div>
+<div class="start-menu" id="startMenu">
+<div class="sm-body" id="smBody">
+<div style="font-size:13px;color:#8e98a4">Закрепленные</div>
+<div class="sm-pins" id="smPins"></div>
+</div>
+<div class="sm-footer">
+<div class="sm-user-btn" id="smUserBtn">
+<div class="sm-avatar">👤</div>
+<span id="smUserName">Вход не выполнен</span>
+</div>
+<div class="sm-power-btn" id="smPowerBtn" title="Питание">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+</div>
+</div>
+</div>
+<div class="power-menu" id="powerMenu">
+<div class="pm-item" id="shutdownBtn">⏻ Выключение</div>
+</div>
+<div class="weather-flyout" id="weatherFlyout">
+<div class="wf-head"><span id="wfCity">Моё местоположение</span><span>Open-Meteo</span></div>
+<div class="wf-main"><div class="wf-big-icon" id="wfBigIcon">❄️</div><div><div class="wf-big-temp" id="wfBigTemp">--°C</div><div style="font-size:13px;color:#b0bac5" id="wfBigDesc">Загрузка...</div></div></div>
+<div class="wf-details"><div id="wfWind">Ветер: -- м/с</div><div id="wfHum">Влажность: --%</div></div>
+</div>
+<div class="flyout" id="calendarFlyout">
+<div class="cal-top-bar"><div class="cal-today-label" id="calTodayHeader">суббота, 5 декабря</div><button class="cal-collapse-btn" id="calCollapseBtn"><span>⌄</span></button></div>
+<div class="cal-body">
+<div class="cal-month-row"><div class="cal-month-title" id="calMonthTitle">Декабрь 2026</div><div class="cal-nav-arrows"><button class="cal-arrow-btn" id="prevMonthBtn">▲</button><button class="cal-arrow-btn" id="nextMonthBtn">▼</button></div></div>
+<div class="cal-weekdays"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
+<div class="cal-days-grid" id="calDaysGrid"></div>
+</div>
+<div class="cal-footer">
+<div class="focus-controls"><button class="focus-step-btn" id="focusMinusBtn">−</button><div class="focus-duration" id="focusDurationText"><strong>30</strong> мин</div><button class="focus-step-btn" id="focusPlusBtn">+</button></div>
+<button class="focus-start-btn" id="focusStartBtn">▶ Фокусировка</button>
+</div>
+</div>
+<div class="flyout vol-flyout" id="volFlyout">
+<div class="vol-icon-btn" id="volMuteBtn"><svg id="volPopupSvg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg></div>
+<input type="range" min="0" max="100" value="35" class="vol-slider" id="volSlider">
+</div>
+<div class="taskbar">
+<div class="taskbar-left" id="taskbarLeft">
+<div class="weather-btn" id="weatherBtn"><span class="weather-icon" id="wIcon">⏳</span><div class="weather-info"><span class="weather-temp" id="wTemp">--°C</span><span class="weather-desc" id="wDesc">Погода</span></div></div>
+<div class="start-btn" id="startBtn"><svg viewBox="0 0 16 16"><path d="M0 0h7.5v7.5H0V0zm8.5 0H16v7.5H8.5V0zM0 8.5h7.5V16H0V8.5zm8.5 0H16V16H8.5V8.5z"/></svg></div>
+</div>
+<div class="taskbar-right">
+<div class="tray-btn" id="trayVol"><svg id="volTraySvg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg></div>
+<div class="tray-btn tray-clock" id="trayClock"><div id="clock-time">00:00</div><div id="clock-date">05.12.2026</div></div>
+</div>
+</div>
+<script>
+const mNom=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const mGen=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const wFull=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+function updateClock(){
+const d=new Date(),h=String(d.getHours()).padStart(2,'0'),m=String(d.getMinutes()).padStart(2,'0');
+document.getElementById('clock-time').textContent=`${h}:${m}`;
+document.getElementById('clock-date').textContent=`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;
+document.getElementById('calTodayHeader').textContent=`${wFull[d.getDay()]}, ${d.getDate()} ${mGen[d.getMonth()]}`;
+}
+setInterval(updateClock,1000);updateClock();
+function wmoInfo(c){
+if(c===0)return['☀️','Ясно'];if(c<=3)return['⛅','Облачно'];if(c<=48)return['🌫️','Туман'];
+if(c<=67)return['🌧️','Дождь'];if(c<=77)return['❄️','Снег'];if(c<=86)return['🌨️','Снегопад'];return['⛈️','Гроза'];
+}
+function setWeatherUI(ico,temp,desc,city,wind,hum){
+document.getElementById('wIcon').textContent=document.getElementById('wfBigIcon').textContent=ico;
+const tStr=`${temp>0?'+':''}${temp}°C`;
+document.getElementById('wTemp').textContent=document.getElementById('wfBigTemp').textContent=tStr;
+document.getElementById('wDesc').textContent=document.getElementById('wfBigDesc').textContent=desc;
+document.getElementById('wfCity').textContent=city;
+document.getElementById('wfWind').textContent=`Ветер: ${wind} м/с`;
+document.getElementById('wfHum').textContent=`Влажность: ${hum}%`;
+}
+async function fetchWeather(lat,lon,city){
+try{
+const base='https://'+'api.'+'open-meteo.'+'com/v1/'+'forecast';
+const r=await fetch(`${base}?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&wind_speed_unit=ms`);
+const d=await r.json(),cur=d.current,[ico,txt]=wmoInfo(cur.weather_code);
+setWeatherUI(ico,Math.round(cur.temperature_2m),txt,city,cur.wind_speed_10m,cur.relative_humidity_2m);
+}catch(e){document.getElementById('wDesc').textContent='Нет данных'}
+}
+async function initWeather(){
+try{
+const ip=await(await fetch('https://'+'ipwho.'+'is/?lang=ru')).json();
+if(ip.success)return fetchWeather(ip.latitude,ip.longitude,'Моё местоположение');
+}catch(e){}
+fetchWeather(55.75,37.61,'Моё местоположение');
+}
+if(navigator.geolocation){
+navigator.geolocation.getCurrentPosition(p=>fetchWeather(p.coords.latitude,p.coords.longitude,'Моё местоположение'),()=>initWeather(),{timeout:4000});
+}else initWeather();
+let viewDate=new Date(),selKey=null;
+function renderCal(){
+const y=viewDate.getFullYear(),m=viewDate.getMonth(),now=new Date();
+document.getElementById('calMonthTitle').textContent=`${mNom[m]} ${y}`;
+const g=document.getElementById('calDaysGrid');g.innerHTML='';
+const off=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();
+for(let i=off-1;i>=0;i--)g.appendChild(mkCell(prev-i,y,m-1,true,now));
+for(let d=1;d<=days;d++)g.appendChild(mkCell(d,y,m,false,now));
+for(let d=1,r=42-g.children.length;d<=r;d++)g.appendChild(mkCell(d,y,m+1,true,now));
+}
+function mkCell(day,y,m,other,now){
+const dt=new Date(y,m,day),c=document.createElement('div');
+c.className='cal-day'+(other?' other-month':'');c.textContent=day;
+const k=`${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`;
+if(dt.toDateString()===now.toDateString())c.classList.add('today');
+else if(selKey===k)c.classList.add('selected');
+c.onclick=()=>{selKey=k;if(other)viewDate=new Date(dt.getFullYear(),dt.getMonth(),1);renderCal()};
+return c;
+}
+renderCal();
+document.getElementById('prevMonthBtn').onclick=()=>{viewDate.setMonth(viewDate.getMonth()-1);renderCal()};
+document.getElementById('nextMonthBtn').onclick=()=>{viewDate.setMonth(viewDate.getMonth()+1);renderCal()};
+document.getElementById('calTodayHeader').onclick=()=>{viewDate=new Date();selKey=null;renderCal()};
+const cal=document.getElementById('calendarFlyout');
+document.getElementById('calCollapseBtn').onclick=()=>cal.classList.toggle('collapsed');
+let fMin=30,fTimer=null,remSec=0;
+const fTxt=document.getElementById('focusDurationText'),fBtn=document.getElementById('focusStartBtn');
+function updFocus(){fTxt.innerHTML=fTimer?`<strong>${String(Math.floor(remSec/60)).padStart(2,'0')}:${String(remSec%60).padStart(2,'0')}</strong>`:`<strong>${fMin}</strong> мин`}
+document.getElementById('focusMinusBtn').onclick=()=>{if(!fTimer&&fMin>15){fMin-=15;updFocus()}};
+document.getElementById('focusPlusBtn').onclick=()=>{if(!fTimer&&fMin<240){fMin+=15;updFocus()}};
+fBtn.onclick=()=>{
+if(fTimer){clearInterval(fTimer);fTimer=null;fBtn.classList.remove('active');fBtn.textContent='▶ Фокусировка';updFocus()}
+else{remSec=fMin*60;fBtn.classList.add('active');fBtn.textContent='⏸ Стоп';updFocus();
+fTimer=setInterval(()=>{if(--remSec<=0){clearInterval(fTimer);fTimer=null;fBtn.classList.remove('active');fBtn.textContent='▶ Фокусировка'}updFocus()},1000)}
+};
+const vSlider=document.getElementById('volSlider'),vTraySvg=document.getElementById('volTraySvg'),vPopSvg=document.getElementById('volPopupSvg');
+let lastVol=35;
+function updVolUI(val){
+vSlider.value=val;vSlider.style.background=`linear-gradient(to right,#60cdff ${val}%,#7c8691 ${val}%)`;
+let p='<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>';
+if(val==0)p+='<line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
+else if(val<50)p+='<path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>';
+else p+='<path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>';
+vTraySvg.innerHTML=vPopSvg.innerHTML=p;
+}
+vSlider.oninput=()=>{if(vSlider.value>0)lastVol=vSlider.value;updVolUI(vSlider.value)};
+document.getElementById('volMuteBtn').onclick=()=>updVolUI(vSlider.value>0?0:(lastVol||35));
+const TOPIC_PREFIX='ms_world_pc_users_v1/';
+const takenUsers={};
+let currentUser=JSON.parse(localStorage.getItem('pc_user')||'null');
+let mqttClient=null;
+const mqttScript=document.createElement('script');
+mqttScript.src='https://'+'unpkg.'+'com/'+'mqtt/'+'dist/'+'mqtt.min.js';
+mqttScript.onload=()=>{
+mqttClient=mqtt.connect('wss://'+'broker.'+'emqx.'+'io:8084/'+'mqtt');
+mqttClient.on('connect',()=>mqttClient.subscribe(TOPIC_PREFIX+'#'));
+mqttClient.on('message',(topic,msg)=>{
+const u=topic.replace(TOPIC_PREFIX,'');const val=msg.toString();
+if(val)takenUsers[u.toLowerCase()]=JSON.parse(val);else delete takenUsers[u.toLowerCase()];
+});
+};
+document.head.appendChild(mqttScript);
+function refreshUserUI(){
+document.getElementById('smUserName').textContent=currentUser?currentUser.name:'Вход не выполнен';
+const sp=document.getElementById('setProfName');
+const sa=document.getElementById('setProfAv');
+if(sp)sp.textContent=currentUser?currentUser.name:'Гость';
+if(sa)sa.textContent=currentUser?currentUser.name[0].toUpperCase():'👤';
+}
+refreshUserUI();
+const pModal=document.getElementById('profileModal'),authForm=document.getElementById('authForm'),accView=document.getElementById('accountView'),mErr=document.getElementById('modalErr');
+function openProfileModal(){
+closeAll();mErr.textContent='';
+if(currentUser){authForm.style.display='none';accView.style.display='flex';document.getElementById('loggedUserName').textContent=currentUser.name}
+else{authForm.style.display='flex';accView.style.display='none'}
+pModal.classList.add('open');
+}
+document.getElementById('smUserBtn').onclick=e=>{e.stopPropagation();openProfileModal()};
+document.getElementById('modalClose').onclick=()=>pModal.classList.remove('open');
+pModal.onclick=e=>{if(e.target===pModal)pModal.classList.remove('open')};
+document.getElementById('authSubmitBtn').onclick=()=>{
+const name=document.getElementById('regName').value.trim(),pass=document.getElementById('regPass').value;
+if(name.length<6)return mErr.textContent='Имя должно быть от 6 символов';
+if(pass.length<8)return mErr.textContent='Пароль должен быть от 8 символов';
+const key=name.toLowerCase();
+if(takenUsers[key]){if(takenUsers[key].pass!==pass)return mErr.textContent='Это имя уже занято другим игроком!'}
+else if(mqttClient&&mqttClient.connected)mqttClient.publish(TOPIC_PREFIX+key,JSON.stringify({name,pass}),{retain:true});
+currentUser={name,pass};localStorage.setItem('pc_user',JSON.stringify(currentUser));refreshUserUI();pModal.classList.remove('open');
+};
+document.getElementById('logoutBtn').onclick=()=>{currentUser=null;localStorage.removeItem('pc_user');refreshUserUI();pModal.classList.remove('open')};
+const blackout=document.getElementById('blackout'),pMenu=document.getElementById('powerMenu');
+blackout.tabIndex=0;
+document.getElementById('smPowerBtn').onclick=e=>{e.stopPropagation();pMenu.classList.toggle('open')};
+document.getElementById('shutdownBtn').onclick=()=>{closeAll();blackout.classList.add('active');blackout.focus()};
+window.addEventListener('keydown',e=>{if(blackout.classList.contains('active')&&(e.code==='Space'||e.key===' ')){e.preventDefault();blackout.classList.remove('active')}},true);
+const clk=document.getElementById('trayClock'),tVol=document.getElementById('trayVol'),vFly=document.getElementById('volFlyout'),sBtn=document.getElementById('startBtn'),sMenu=document.getElementById('startMenu'),wBtn=document.getElementById('weatherBtn'),wFly=document.getElementById('weatherFlyout'),ctxMenu=document.getElementById('ctxMenu');
+function closeAll(){cal.classList.remove('open');clk.classList.remove('active');vFly.classList.remove('open');tVol.classList.remove('active');sMenu.classList.remove('open');sBtn.classList.remove('active');wFly.classList.remove('open');wBtn.classList.remove('active');pMenu.classList.remove('open');ctxMenu.classList.remove('open')}
+clk.onclick=e=>{e.stopPropagation();const o=!cal.classList.contains('open');closeAll();if(o){cal.classList.add('open');clk.classList.add('active')}};
+tVol.onclick=e=>{e.stopPropagation();const o=!vFly.classList.contains('open');closeAll();if(o){vFly.classList.add('open');tVol.classList.add('active')}};
+sBtn.onclick=e=>{e.stopPropagation();const o=!sMenu.classList.contains('open');closeAll();if(o){sMenu.classList.add('open');sBtn.classList.add('active')}};
+wBtn.onclick=e=>{e.stopPropagation();const o=!wFly.classList.contains('open');closeAll();if(o){wFly.classList.add('open');wBtn.classList.add('active')}};
+cal.onclick=vFly.onclick=sMenu.onclick=wFly.onclick=pMenu.onclick=ctxMenu.onclick=e=>e.stopPropagation();
+document.onclick=e=>{closeAll();if(!e.target.closest('.desk-icon'))document.querySelectorAll('.desk-icon').forEach(i=>i.classList.remove('selected'))};
+const deskEl=document.getElementById('desktop');
+deskEl.onmousedown=e=>{
+if(e.button===0&&e.shiftKey&&e.target===deskEl){
+e.stopPropagation();e.preventDefault();closeAll();
+ctxMenu.style.left=Math.min(e.clientX,window.innerWidth-220)+'px';
+ctxMenu.style.top=Math.min(e.clientY,window.innerHeight-100)+'px';
+ctxMenu.classList.add('open');
+}
+};
+deskEl.onclick=e=>{if(e.shiftKey)e.stopPropagation()};
+const CELL_W=90,CELL_H=98,PAD=12;
+const iconGrid=JSON.parse(localStorage.getItem('pc_icon_grid')||'{}');
+let iconSize=localStorage.getItem('pc_icon_size')||'small';
+const appIcons=[];
+function saveIconGrid(){localStorage.setItem('pc_icon_grid',JSON.stringify(iconGrid))}
+function getSpan(){return iconSize==='large'?2:1}
+function isCellBusy(col,row,ignoreId,span=getSpan()){
+const maxC=Math.max(1,Math.floor((window.innerWidth-PAD)/CELL_W));
+const maxR=Math.max(1,Math.floor((window.innerHeight-60)/CELL_H));
+if(col<0||row<0||col+span>maxC||row+span>maxR)return true;
+return Object.entries(iconGrid).some(([id,pos])=>{
+if(id===ignoreId)return false;
+return col<pos.col+span&&col+span>pos.col&&row<pos.row+span&&row+span>pos.row;
+});
+}
+function findFreeCell(span=getSpan()){
+const maxRows=Math.max(1,Math.floor((window.innerHeight-60)/CELL_H));
+for(let c=0;c<30;c++)for(let r=0;r<maxRows;r++)if(!isCellBusy(c,r,null,span))return{col:c,row:r};
+return{col:0,row:0};
+}
+function applyIconSize(sz){
+iconSize=sz;localStorage.setItem('pc_icon_size',sz);
+document.getElementById('chkLarge').textContent=sz==='large'?'✓':'';
+document.getElementById('chkSmall').textContent=sz==='small'?'✓':'';
+const ghost=document.getElementById('gridGhost');
+ghost.style.width=(sz==='large'?172:82)+'px';
+ghost.style.height=(sz==='large'?188:90)+'px';
+const span=getSpan();
+const old={...iconGrid};
+for(const k in iconGrid)delete iconGrid[k];
+appIcons.forEach(({id,el})=>{
+el.classList.toggle('large',sz==='large');
+if(old[id]&&!isCellBusy(old[id].col,old[id].row,id,span))iconGrid[id]=old[id];
+else iconGrid[id]=findFreeCell(span);
+el.style.left=(PAD+iconGrid[id].col*CELL_W)+'px';
+el.style.top=(PAD+iconGrid[id].row*CELL_H)+'px';
+});
+saveIconGrid();
+}
+document.getElementById('viewLargeBtn').onclick=()=>{applyIconSize('large');closeAll()};
+document.getElementById('viewSmallBtn').onclick=()=>{applyIconSize('small');closeAll()};
+function applyWallpaper(url){
+if(url){
+document.body.style.backgroundImage=`url("${url}")`;
+localStorage.setItem('pc_wallpaper',url);
+}else{
+document.body.style.backgroundImage='radial-gradient(circle at 70% 40%,#1c64b0 0%,#0a2547 65%,#051326 100%)';
+localStorage.removeItem('pc_wallpaper');
+}
+}
+function applyTbTheme(th){
+document.body.classList.toggle('tb-light',th==='light');
+localStorage.setItem('pc_tb_theme',th);
+const dBtn=document.getElementById('tbDarkBtn'),lBtn=document.getElementById('tbLightBtn');
+if(dBtn&&lBtn){dBtn.classList.toggle('active',th!=='light');lBtn.classList.toggle('active',th==='light')}
+}
+applyWallpaper(localStorage.getItem('pc_wallpaper')||'');
+applyTbTheme(localStorage.getItem('pc_tb_theme')||'dark');
+let zTop=150;
+window.OS={
+closeAll,
+addApp({id,title,icon,onOpen,desktop=true}){
+const pin=document.createElement('div');
+pin.className='sm-pin';
+pin.innerHTML=`<div style="font-size:22px">${icon}</div><div>${title}</div>`;
+pin.onclick=()=>{closeAll();onOpen()};
+document.getElementById('smPins').appendChild(pin);
+if(!desktop)return;
+if(!iconGrid[id]||isCellBusy(iconGrid[id].col,iconGrid[id].row,id)){iconGrid[id]=findFreeCell();saveIconGrid()}
+const ghost=document.getElementById('gridGhost');
+const el=document.createElement('div');
+el.className='desk-icon'+(iconSize==='large'?' large':'');
+el.innerHTML=`<div class="desk-icon-img">${icon}</div><span>${title}</span>`;
+const place=(c,r)=>{el.style.left=(PAD+c*CELL_W)+'px';el.style.top=(PAD+r*CELL_H)+'px'};
+place(iconGrid[id].col,iconGrid[id].row);
+appIcons.push({id,el});
+el.ondblclick=e=>{e.stopPropagation();onOpen()};
+let sx=0,sy=0,ox=0,oy=0,moved=false;
+el.onmousedown=e=>{
+if(e.button!==0||e.shiftKey)return;
+e.stopPropagation();closeAll();
+document.querySelectorAll('.desk-icon').forEach(i=>i.classList.remove('selected'));
+el.classList.add('selected');
+moved=false;sx=e.clientX;sy=e.clientY;
+ox=parseInt(el.style.left);oy=parseInt(el.style.top);
+ghost.style.width=(iconSize==='large'?172:82)+'px';
+ghost.style.height=(iconSize==='large'?188:90)+'px';
+const onMove=ev=>{
+if(Math.abs(ev.clientX-sx)>5||Math.abs(ev.clientY-sy)>5){
+moved=true;el.classList.add('dragging');ghost.style.display='block';
+}
+if(moved){
+const nx=ox+ev.clientX-sx,ny=oy+ev.clientY-sy;
+el.style.left=nx+'px';el.style.top=ny+'px';
+const span=getSpan();
+const maxC=Math.max(0,Math.floor((deskEl.clientWidth-CELL_W*span)/CELL_W));
+const maxR=Math.max(0,Math.floor((deskEl.clientHeight-CELL_H*span)/CELL_H));
+const c=Math.min(maxC,Math.max(0,Math.round((nx-PAD)/CELL_W)));
+const r=Math.min(maxR,Math.max(0,Math.round((ny-PAD)/CELL_H)));
+ghost.style.left=(PAD+c*CELL_W)+'px';ghost.style.top=(PAD+r*CELL_H)+'px';
+ghost.style.borderColor=isCellBusy(c,r,id)?'rgba(255,80,80,.7)':'rgba(96,205,255,.7)';
+}
+};
+const onUp=()=>{
+window.removeEventListener('mousemove',onMove);window.removeEventListener('mouseup',onUp);
+el.classList.remove('dragging');ghost.style.display='none';
+if(!moved)return;
+const span=getSpan();
+const maxC=Math.max(0,Math.floor((deskEl.clientWidth-CELL_W*span)/CELL_W));
+const maxR=Math.max(0,Math.floor((deskEl.clientHeight-CELL_H*span)/CELL_H));
+const col=Math.min(maxC,Math.max(0,Math.round((parseInt(el.style.left)-PAD)/CELL_W)));
+const row=Math.min(maxR,Math.max(0,Math.round((parseInt(el.style.top)-PAD)/CELL_H)));
+if(!isCellBusy(col,row,id)){iconGrid[id]={col,row};saveIconGrid()}
+place(iconGrid[id].col,iconGrid[id].row);
+};
+window.addEventListener('mousemove',onMove);window.addEventListener('mouseup',onUp);
+};
+deskEl.appendChild(el);
+},
+openWindow({id,title,icon,contentEl}){
+let win=document.getElementById('win_'+id);
+if(win){win.style.display='flex';win.style.zIndex=++zTop;return win}
+win=document.createElement('div');
+win.className='app-window';win.id='win_'+id;win.style.zIndex=++zTop;
+win.innerHTML=`<div class="win-header"><span>${icon} ${title}</span><div class="win-controls"><div class="win-btn min">─</div><div class="win-btn max">▢</div><div class="win-btn close">✕</div></div></div><div class="win-body"></div><div class="resizer r"></div><div class="resizer b"></div><div class="resizer l"></div><div class="resizer t"></div><div class="resizer br"></div><div class="resizer bl"></div><div class="resizer tr"></div><div class="resizer tl"></div>`;
+win.querySelector('.win-body').appendChild(contentEl);
+document.body.appendChild(win);
+const tbBtn=document.createElement('div');
+tbBtn.className='tb-app-btn';tbBtn.innerHTML=`<span>${icon}</span><span>${title}</span>`;
+tbBtn.onclick=()=>{
+if(win.style.display==='none'){win.style.display='flex';win.style.zIndex=++zTop}
+else if(parseInt(win.style.zIndex)<zTop){win.style.zIndex=++zTop}
+else{win.style.display='none'}
+};
+document.getElementById('taskbarLeft').appendChild(tbBtn);
+win.onmousedown=()=>win.style.zIndex=++zTop;
+win.querySelector('.min').onclick=()=>win.style.display='none';
+win.querySelector('.max').onclick=()=>win.classList.toggle('maximized');
+win.querySelector('.close').onclick=()=>{win.remove();tbBtn.remove()};
+const hdr=win.querySelector('.win-header');
+hdr.onmousedown=e=>{
+if(e.target.closest('.win-controls')||win.classList.contains('maximized'))return;
+const sx=e.clientX-win.offsetLeft,sy=e.clientY-win.offsetTop;
+const mv=ev=>{win.style.left=(ev.clientX-sx)+'px';win.style.top=Math.max(0,ev.clientY-sy)+'px'};
+const up=()=>{window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',up)};
+window.addEventListener('mousemove',mv);window.addEventListener('mouseup',up);
+};
+win.querySelectorAll('.resizer').forEach(rz=>{
+rz.onmousedown=e=>{
+if(win.classList.contains('maximized'))return;
+e.stopPropagation();e.preventDefault();
+win.style.zIndex=++zTop;
+const dir=rz.classList;
+const sx=e.clientX,sy=e.clientY,sw=win.offsetWidth,sh=win.offsetHeight,sl=win.offsetLeft,st=win.offsetTop;
+win.querySelectorAll('iframe').forEach(f=>f.style.pointerEvents='none');
+const mv=ev=>{
+const dx=ev.clientX-sx,dy=ev.clientY-sy;
+if(dir.includes('r'))win.style.width=Math.max(300,sw+dx)+'px';
+if(dir.includes('b'))win.style.height=Math.max(200,sh+dy)+'px';
+if(dir.includes('l')){const nw=Math.max(300,sw-dx);win.style.width=nw+'px';win.style.left=(sl+sw-nw)+'px'}
+if(dir.includes('t')){const nh=Math.max(200,sh-dy);win.style.height=nh+'px';win.style.top=Math.max(0,st+sh-nh)+'px'}
+};
+const up=()=>{
+win.querySelectorAll('iframe').forEach(f=>f.style.pointerEvents='auto');
+window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',up);
+};
+window.addEventListener('mousemove',mv);window.addEventListener('mouseup',up);
+};
+});
+return win;
+}
+};
+applyIconSize(iconSize);
+window.OS.addApp({
+id:'os_settings',
+title:'Настройки',
+icon:'⚙️',
+desktop:false,
+onOpen:()=>{
+const wrap=document.createElement('div');
+wrap.className='settings-wrap';
+const uName=currentUser?currentUser.name:'Гость';
+const uAv=currentUser?currentUser.name[0].toUpperCase():'👤';
+const curWp=localStorage.getItem('pc_wallpaper')||'';
+const curTb=localStorage.getItem('pc_tb_theme')||'dark';
+wrap.innerHTML=`<div class="set-sidebar"><div class="set-profile" id="setProfBtn"><div class="set-avatar" id="setProfAv">${uAv}</div><div style="overflow:hidden"><div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="setProfName">${uName}</div><div style="font-size:11px;opacity:0.6">Профиль MS World</div></div></div><div class="set-nav-item">🎨 Персонализация</div></div><div class="set-main"><div class="set-card"><div style="font-size:15px;font-weight:600">Фон рабочего стола</div><div class="set-row"><input type="text" class="set-input" id="wpUrlInp" placeholder="Вставьте URL картинки..." value="${curWp.startsWith('data:')?'':curWp}"><button class="set-btn" id="wpApplyBtn">Применить</button></div><div class="set-row"><label class="set-btn sec" style="display:inline-block">Загрузить файл<input type="file" id="wpFileInp" accept="image/*" style="display:none"></label><button class="set-btn sec" id="wpResetBtn">Сбросить фон</button></div></div><div class="set-card"><div style="font-size:15px;font-weight:600">Тема панели задач</div><div class="set-row"><button class="set-btn sec ${curTb!=='light'?'active':''}" id="tbDarkBtn">Тёмная</button><button class="set-btn sec ${curTb==='light'?'active':''}" id="tbLightBtn">Светлая</button></div></div></div>`;
+wrap.querySelector('#setProfBtn').onclick=()=>openProfileModal();
+wrap.querySelector('#wpApplyBtn').onclick=()=>applyWallpaper(wrap.querySelector('#wpUrlInp').value.trim());
+wrap.querySelector('#wpResetBtn').onclick=()=>{wrap.querySelector('#wpUrlInp').value='';applyWallpaper('')};
+wrap.querySelector('#wpFileInp').onchange=e=>{
+const f=e.target.files[0];if(!f)return;
+const r=new FileReader();
+r.onload=ev=>{wrap.querySelector('#wpUrlInp').value='';applyWallpaper(ev.target.result)};
+r.readAsDataURL(f);
+};
+wrap.querySelector('#tbDarkBtn').onclick=()=>applyTbTheme('dark');
+wrap.querySelector('#tbLightBtn').onclick=()=>applyTbTheme('light');
+window.OS.openWindow({id:'os_settings',title:'Настройки',icon:'⚙️',contentEl:wrap});
+}
+});
+['Browser.js','Messenger.js'].forEach(src=>{
+const sc=document.createElement('script');
+sc.src=src;
+document.body.appendChild(sc);
+});
+</script>
+</body>
+</html>

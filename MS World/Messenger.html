@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>MS Messager</title>
+<style>
+:root{--bg-color:#f5f6f7;--panel-bg:#ffffff;--text-color:#333333;--border-color:#d1d5db;--accent-color:#2563eb;--input-bg:#f3f4f6;--msg-in:#e5e7eb;--msg-out:#2563eb;--msg-out-text:#ffffff}
+[data-theme="dark"]{--bg-color:#1a1a1a;--panel-bg:#2d2d2d;--text-color:#ffffff;--border-color:#444444;--accent-color:#3b82f6;--input-bg:#3d3d3d;--msg-in:#3a3a3a;--msg-out:#3b82f6;--msg-out-text:#ffffff}
+[data-theme="cyberpunk"]{--bg-color:#0d0e15;--panel-bg:#151823;--text-color:#00ffcc;--border-color:#ff007f;--accent-color:#ffaa00;--input-bg:#1f2335;--msg-in:#1f2335;--msg-out:#ff007f;--msg-out-text:#ffffff}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;user-select:none}
+body{background-color:var(--bg-color);color:var(--text-color);height:100vh;display:flex;overflow:hidden;transition:background-color 0.3s,color 0.3s}
+.auth-screen{position:fixed;inset:0;background-color:var(--bg-color);display:flex;align-items:center;justify-content:center;z-index:100}
+.auth-box{width:320px;background-color:var(--panel-bg);border:1px solid var(--border-color);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 25px rgba(0,0,0,0.15)}
+.auth-title{font-size:20px;font-weight:700;text-align:center;margin-bottom:4px;background:linear-gradient(45deg,var(--accent-color),#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.input-field{width:100%;padding:10px 12px;background-color:var(--input-bg);border:1px solid var(--border-color);color:var(--text-color);border-radius:8px;outline:none;font-size:14px;user-select:text}
+.input-field:focus{border-color:var(--accent-color)}
+.btn-primary{width:100%;padding:10px;background-color:var(--accent-color);color:#fff;border:none;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer}
+.btn-primary:hover{opacity:0.9}
+.err-text{color:#ef4444;font-size:12px;min-height:16px;text-align:center}
+.sidebar{width:260px;background-color:var(--panel-bg);border-right:1px solid var(--border-color);display:flex;flex-direction:column}
+.sb-header{padding:12px;border-bottom:1px solid var(--border-color);display:flex;flex-direction:column;gap:8px}
+.user-badge{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600}
+.add-box{display:flex;gap:6px}
+.add-btn{background-color:var(--accent-color);color:#fff;border:none;border-radius:8px;padding:0 12px;font-size:18px;font-weight:700;cursor:pointer}
+.req-section{border-bottom:1px solid var(--border-color);background-color:var(--input-bg);max-height:140px;overflow-y:auto;display:none}
+.req-section.has-items{display:block}
+.req-title{font-size:11px;font-weight:700;padding:6px 12px;opacity:0.7;text-transform:uppercase}
+.req-item{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;font-size:13px;border-top:1px solid var(--border-color)}
+.req-btns{display:flex;gap:4px}
+.req-ok{background:#10b981;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:12px}
+.req-no{background:#ef4444;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:12px}
+.chat-list{flex:1;overflow-y:auto}
+.chat-item{padding:12px;display:flex;align-items:center;gap:10px;cursor:pointer;border-bottom:1px solid var(--border-color);transition:background-color 0.2s}
+.chat-item:hover,.chat-item.active{background-color:var(--input-bg)}
+.avatar{width:36px;height:36px;border-radius:50%;background-color:var(--accent-color);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0}
+.chat-info{flex:1;overflow:hidden}
+.chat-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-last{font-size:12px;opacity:0.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unread-dot{width:8px;height:8px;border-radius:50%;background-color:var(--accent-color);display:none}
+.chat-item.unread .unread-dot{display:block}
+.main-chat{flex:1;display:flex;flex-direction:column;background-color:var(--bg-color);position:relative}
+.chat-header{height:52px;background-color:var(--panel-bg);border-bottom:1px solid var(--border-color);display:flex;align-items:center;padding:0 16px;font-weight:600;font-size:15px}
+.messages-area{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:72%;padding:8px 12px;border-radius:12px;font-size:14px;line-height:1.4;word-break:break-word;user-select:text;position:relative}
+.msg.in{background-color:var(--msg-in);color:var(--text-color);align-self:flex-start;border-bottom-left-radius:2px}
+.msg.out{background-color:var(--msg-out);color:var(--msg-out-text);align-self:flex-end;border-bottom-right-radius:2px}
+.msg-time{font-size:10px;opacity:0.65;margin-top:4px;text-align:right}
+.empty-state{flex:1;display:flex;align-items:center;justify-content:center;opacity:0.5;font-size:15px}
+.input-bar{background-color:var(--panel-bg);border-top:1px solid var(--border-color);padding:10px 12px;display:flex;align-items:center;gap:8px}
+.emoji-btn{background:none;border:none;font-size:20px;cursor:pointer;padding:4px;border-radius:6px}
+.emoji-btn:hover{background-color:var(--input-bg)}
+.emoji-picker{position:absolute;bottom:62px;left:12px;background-color:var(--panel-bg);border:1px solid var(--border-color);border-radius:10px;padding:10px;display:none;grid-template-columns:repeat(6,1fr);gap:6px;box-shadow:0 6px 20px rgba(0,0,0,0.2);z-index:50}
+.emoji-picker.show{display:grid}
+.emoji-item{font-size:20px;cursor:pointer;text-align:center;padding:4px;border-radius:6px}
+.emoji-item:hover{background-color:var(--input-bg)}
+</style>
+</head>
+<body data-theme="light">
+<div class="auth-screen" id="authScreen">
+<div class="auth-box">
+<div class="auth-title">MS Messager</div>
+<input type="text" class="input-field" id="authName" placeholder="Имя (минимум 6 символов)">
+<input type="password" class="input-field" id="authPass" placeholder="Пароль (минимум 8 символов)">
+<div class="err-text" id="authErr"></div>
+<button class="btn-primary" id="authBtn">Войти / Регистрация</button>
+</div>
+</div>
+<div class="sidebar">
+<div class="sb-header">
+<div class="user-badge"><span id="myUserName">...</span><span style="font-size:11px;opacity:0.6" id="connStatus">⏳</span></div>
+<div class="add-box">
+<input type="text" class="input-field" id="friendInput" placeholder="Имя друга..." onkeydown="if(event.key==='Enter')sendFriendReq()">
+<button class="add-btn" onclick="sendFriendReq()">+</button>
+</div>
+<div class="err-text" id="addErr" style="min-height:0"></div>
+</div>
+<div class="req-section" id="reqSection">
+<div class="req-title">Запросы в контакты</div>
+<div id="reqList"></div>
+</div>
+<div class="chat-list" id="chatList"></div>
+</div>
+<div class="main-chat">
+<div class="chat-header" id="chatHeader">Выберите чат</div>
+<div class="messages-area" id="messagesArea"><div class="empty-state">Начните общение с друзьями</div></div>
+<div class="emoji-picker" id="emojiPicker"></div>
+<div class="input-bar" id="inputBar" style="display:none">
+<button class="emoji-btn" onclick="toggleEmoji()">😊</button>
+<input type="text" class="input-field" id="msgInput" placeholder="Сообщение..." onkeydown="if(event.key==='Enter')sendMessage()">
+<button class="btn-primary" style="width:auto;padding:10px 18px" onclick="sendMessage()">➤</button>
+</div>
+</div>
+<script>
+const USERS_PREFIX='ms_world_pc_users_v1/';
+const MSG_PREFIX='ms_world_messenger_v1/';
+const EMOJIS=['😀','😂','🥰','😎','🤔','😭','😡','👍','👎','❤️','🔥','🎉','💩','👀','🤝','🙏','💀','🤡','🚀','⭐','💯','✅','❌','🎮'];
+let client=null;
+let currentUser=JSON.parse(localStorage.getItem('pc_user')||'null');
+let takenUsers={};
+let appData={contacts:[],requests:[],chats:{},unread:{}};
+let activeChat=null;
+
+function syncTheme(){
+try{
+const bSave=JSON.parse(localStorage.getItem('ms_browser_save')||'{}');
+if(bSave.settings&&bSave.settings.theme)document.body.setAttribute('data-theme',bSave.settings.theme);
+}catch(e){}
+}
+syncTheme();
+
+function loadLocalData(){
+if(!currentUser)return;
+const saved=localStorage.getItem('ms_msg_data_'+currentUser.name.toLowerCase());
+if(saved){try{appData=JSON.parse(saved)}catch(e){}}
+if(!appData.contacts)appData.contacts=[];
+if(!appData.requests)appData.requests=[];
+if(!appData.chats)appData.chats={};
+if(!appData.unread)appData.unread={};
+}
+function saveLocalData(){
+if(!currentUser)return;
+localStorage.setItem('ms_msg_data_'+currentUser.name.toLowerCase(),JSON.stringify(appData));
+}
+
+function initEmojis(){
+const p=document.getElementById('emojiPicker');
+EMOJIS.forEach(em=>{
+const d=document.createElement('div');
+d.className='emoji-item';
+d.textContent=em;
+d.onclick=()=>{
+const inp=document.getElementById('msgInput');
+inp.value+=em;
+inp.focus();
+p.classList.remove('show');
+};
+p.appendChild(d);
+});
+}
+initEmojis();
+function toggleEmoji(){document.getElementById('emojiPicker').classList.toggle('show')}
+
+function initApp(){
+if(currentUser){
+document.getElementById('authScreen').style.display='none';
+document.getElementById('myUserName').textContent=currentUser.name;
+loadLocalData();
+renderRequests();
+renderChats();
+}else{
+document.getElementById('authScreen').style.display='flex';
+}
+}
+
+const s=document.createElement('script');
+s.src='https://'+'unpkg.'+'com/'+'mqtt/'+'dist/'+'mqtt.min.js';
+s.onload=()=>{
+client=mqtt.connect('wss://'+'broker.'+'emqx.'+'io:8084/'+'mqtt');
+client.on('connect',()=>{
+document.getElementById('connStatus').textContent='🟢';
+client.subscribe(USERS_PREFIX+'#');
+if(currentUser)subscribeUserTopics(currentUser.name);
+});
+client.on('offline',()=>{document.getElementById('connStatus').textContent='🔴'});
+client.on('message',(topic,msg)=>{
+const payload=msg.toString();
+if(topic.startsWith(USERS_PREFIX)){
+const u=topic.replace(USERS_PREFIX,'');
+if(payload)takenUsers[u.toLowerCase()]=JSON.parse(payload);
+else delete takenUsers[u.toLowerCase()];
+return;
+}
+if(!currentUser)return;
+const myKey=currentUser.name.toLowerCase();
+if(topic===MSG_PREFIX+'inbox/'+myKey&&payload){
+try{
+const data=JSON.parse(payload);
+handleIncomingPacket(data);
+}catch(e){}
+}
+});
+};
+document.head.appendChild(s);
+
+function subscribeUserTopics(name){
+if(client&&client.connected){
+client.subscribe(MSG_PREFIX+'inbox/'+name.toLowerCase());
+}
+}
+
+document.getElementById('authBtn').onclick=()=>{
+const name=document.getElementById('authName').value.trim();
+const pass=document.getElementById('authPass').value;
+const err=document.getElementById('authErr');
+if(name.length<6)return err.textContent='Имя должно быть от 6 символов';
+if(pass.length<8)return err.textContent='Пароль должен быть от 8 символов';
+const key=name.toLowerCase();
+if(takenUsers[key]){
+if(takenUsers[key].pass!==pass)return err.textContent='Это имя уже занято другим игроком!';
+}else if(client&&client.connected){
+client.publish(USERS_PREFIX+key,JSON.stringify({name,pass}),{retain:true});
+}
+currentUser={name,pass};
+localStorage.setItem('pc_user',JSON.stringify(currentUser));
+try{
+if(window.parent&&window.parent.document){
+const el=window.parent.document.getElementById('smUserName');
+if(el)el.textContent=name;
+}
+}catch(e){}
+subscribeUserTopics(name);
+initApp();
+};
+
+function sendFriendReq(){
+const inp=document.getElementById('friendInput');
+const err=document.getElementById('addErr');
+const target=inp.value.trim();
+err.textContent='';
+if(!target)return;
+const tKey=target.toLowerCase();
+const myKey=currentUser.name.toLowerCase();
+if(tKey===myKey)return err.textContent='Нельзя добавить себя';
+if(appData.contacts.some(c=>c.toLowerCase()===tKey))return err.textContent='Уже в контактах';
+if(!takenUsers[tKey])return err.textContent='Пользователь не найден';
+if(client&&client.connected){
+client.publish(MSG_PREFIX+'inbox/'+tKey,JSON.stringify({type:'req',from:currentUser.name}));
+inp.value='';
+err.style.color='#10b981';
+err.textContent='Запрос отправлен!';
+setTimeout(()=>{err.textContent='';err.style.color='#ef4444'},2000);
+}
+}
+
+function handleIncomingPacket(data){
+if(data.type==='req'){
+if(!appData.requests.includes(data.from)&&!appData.contacts.includes(data.from)){
+appData.requests.push(data.from);
+saveLocalData();
+renderRequests();
+}
+}else if(data.type==='accept'){
+if(!appData.contacts.includes(data.from)){
+appData.contacts.push(data.from);
+if(!appData.chats[data.from])appData.chats[data.from]=[];
+saveLocalData();
+renderChats();
+}
+}else if(data.type==='msg'){
+if(!appData.contacts.includes(data.from)){
+appData.contacts.push(data.from);
+}
+if(!appData.chats[data.from])appData.chats[data.from]=[];
+appData.chats[data.from].push({sender:data.from,text:data.text,time:data.time});
+if(activeChat!==data.from)appData.unread[data.from]=true;
+saveLocalData();
+renderChats();
+if(activeChat===data.from)renderMessages();
+}
+}
+
+function acceptReq(name){
+appData.requests=appData.requests.filter(r=>r!==name);
+if(!appData.contacts.includes(name))appData.contacts.push(name);
+if(!appData.chats[name])appData.chats[name]=[];
+saveLocalData();
+renderRequests();
+renderChats();
+if(client&&client.connected){
+client.publish(MSG_PREFIX+'inbox/'+name.toLowerCase(),JSON.stringify({type:'accept',from:currentUser.name}));
+}
+}
+
+function declineReq(name){
+appData.requests=appData.requests.filter(r=>r!==name);
+saveLocalData();
+renderRequests();
+}
+
+function renderRequests(){
+const sec=document.getElementById('reqSection');
+const list=document.getElementById('reqList');
+list.innerHTML='';
+if(appData.requests.length===0){
+sec.classList.remove('has-items');
+return;
+}
+sec.classList.add('has-items');
+appData.requests.forEach(name=>{
+const d=document.createElement('div');
+d.className='req-item';
+d.innerHTML=`<span>${name}</span><div class="req-btns"><button class="req-ok" onclick="acceptReq('${name}')">✓</button><button class="req-no" onclick="declineReq('${name}')">✕</button></div>`;
+list.appendChild(d);
+});
+}
+
+function renderChats(){
+const list=document.getElementById('chatList');
+list.innerHTML='';
+appData.contacts.forEach(name=>{
+const msgs=appData.chats[name]||[];
+const lastMsg=msgs.length?msgs[msgs.length-1].text:'Нет сообщений';
+const d=document.createElement('div');
+d.className=`chat-item ${activeChat===name?'active':''} ${appData.unread[name]?'unread':''}`;
+d.onclick=()=>openChat(name);
+d.innerHTML=`<div class="avatar">${name[0].toUpperCase()}</div><div class="chat-info"><div class="chat-name">${name}</div><div class="chat-last">${lastMsg}</div></div><div class="unread-dot"></div>`;
+list.appendChild(d);
+});
+}
+
+function openChat(name){
+activeChat=name;
+delete appData.unread[name];
+saveLocalData();
+document.getElementById('chatHeader').textContent=name;
+document.getElementById('inputBar').style.display='flex';
+renderChats();
+renderMessages();
+}
+
+function renderMessages(){
+const area=document.getElementById('messagesArea');
+area.innerHTML='';
+const msgs=appData.chats[activeChat]||[];
+if(msgs.length===0){
+area.innerHTML='<div class="empty-state">Напишите первое сообщение!</div>';
+return;
+}
+msgs.forEach(m=>{
+const isMe=m.sender===currentUser.name;
+const d=document.createElement('div');
+d.className=`msg ${isMe?'out':'in'}`;
+d.innerHTML=`<div>${escapeHtml(m.text)}</div><div class="msg-time">${m.time}</div>`;
+area.appendChild(d);
+});
+area.scrollTop=area.scrollHeight;
+}
+
+function sendMessage(){
+if(!activeChat)return;
+const inp=document.getElementById('msgInput');
+const text=inp.value.trim();
+if(!text)return;
+const now=new Date();
+const time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+if(!appData.chats[activeChat])appData.chats[activeChat]=[];
+appData.chats[activeChat].push({sender:currentUser.name,text:text,time:time});
+saveLocalData();
+renderMessages();
+renderChats();
+inp.value='';
+if(client&&client.connected){
+client.publish(MSG_PREFIX+'inbox/'+activeChat.toLowerCase(),JSON.stringify({type:'msg',from:currentUser.name,text:text,time:time}));
+}
+}
+
+function escapeHtml(str){
+return str.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+window.addEventListener('storage',e=>{
+if(e.key==='pc_user'){
+currentUser=JSON.parse(e.newValue||'null');
+initApp();
+if(currentUser)subscribeUserTopics(currentUser.name);
+}
+if(e.key==='ms_browser_save')syncTheme();
+});
+
+initApp();
+</script>
+</body>
+</html>
